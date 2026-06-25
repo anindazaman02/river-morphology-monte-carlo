@@ -1,0 +1,95 @@
+# Load Libraries
+
+library(readxl)
+library(writexl)
+library(ggplot2)
+library(dplyr)
+library(broom)
+
+
+# File Setup
+
+in_path <- "E:/8th Semester/Research/River/shape file/River length.xlsx"  # ✅ Update path if needed
+out_dir <- dirname(in_path)
+excel_out <- file.path(out_dir, "monte_carlo_results.xlsx")
+plot_out <- file.path(out_dir, "monte_carlo_slope_distribution.png")
+
+
+# Load Data
+
+df <- read_excel(in_path) %>%
+  mutate(
+    Year = as.numeric(Year),
+    Length = as.numeric(Length)
+  ) %>%
+  filter(!is.na(Year), !is.na(Length))
+
+
+# Original Linear Model
+
+model <- lm(Length ~ Year, data = df)
+
+
+# Monte Carlo Simulation (Bootstrapped Slopes)
+
+set.seed(123)
+n_iter <- 10000
+n <- nrow(df)
+
+slopes <- replicate(n_iter, {
+  boot_sample <- df[sample(1:n, replace = TRUE), ]
+  coef(lm(Length ~ Year, data = boot_sample))[2]
+})
+
+slopes_df <- data.frame(Slope = slopes)
+
+# Compute stats
+slope_mean <- mean(slopes)
+slope_sd <- sd(slopes)
+slope_ci <- quantile(slopes, probs = c(0.025, 0.975))
+
+summary_tbl <- tibble::tibble(
+  Metric = c("Mean Slope (km/year)", "Standard Deviation", "95% CI Lower", "95% CI Upper"),
+  Value = c(slope_mean, slope_sd, slope_ci[1], slope_ci[2])
+)
+
+
+# Save Excel Output
+
+write_xlsx(
+  list(
+    "MonteCarlo_Summary" = summary_tbl,
+    "Slope_Distribution" = slopes_df
+  ),
+  path = excel_out
+)
+
+
+# Plot Slope Histogram (White Background)
+
+p <- ggplot(slopes_df, aes(x = Slope)) +
+  geom_histogram(binwidth = 0.1, fill = "#0073C2FF", color = "black", alpha = 0.85) +
+  geom_vline(xintercept = slope_mean, color = "red", linetype = "dashed", size = 1) +
+  geom_vline(xintercept = slope_ci, color = "darkgreen", linetype = "dotted", size = 1) +
+  labs(
+    title = "Monte Carlo Simulation of River Length Trend (Slope)",
+    subtitle = paste0("95% CI: ", round(slope_ci[1], 2), " to ", round(slope_ci[2], 2), " km/year"),
+    x = "Slope (km/year)",
+    y = "Frequency"
+  ) +
+  theme_bw(base_family = "Times New Roman") +  # 🤍 White background
+  theme(
+    text = element_text(size = 14),
+    plot.title = element_text(face = "bold"),
+    plot.subtitle = element_text(size = 12)
+  )
+
+# Save plot
+ggsave(plot_out, plot = p, width = 7, height = 5, dpi = 300)
+
+
+# Completion Message
+
+cat("\n Monte Carlo outputs saved to:\n")
+cat("- Excel: ", excel_out, "\n")
+cat("- Plot:  ", plot_out, "\n")
