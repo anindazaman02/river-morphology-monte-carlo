@@ -1,42 +1,21 @@
-# Monte Carlo Simulation and Bootstrap Validation of River Length Trends
+# River Length Trend Validation (Monte Carlo Bootstrapping)
 
-[![Language](https://img.shields.io/badge/Language-R%20%2F%20RStudio-blue?logo=r&logoColor=white)](https://www.r-project.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Language](https://img.shields.io/badge/Language-R-blue)](https://www.r-project.org/)
 
-## 📌 Project Overview
-This repository hosts an advanced non-parametric statistical computing pipeline written in R to assess the robustness of historical river morphodynamic trend lines. To address uncertainties and prevent overfitting inherent in small historical datasets, the script executes a **Monte Carlo simulation via Empirical Bootstrapping (10,000 iterations)**. This setup resamples the river channel lengths with replacement to extract an empirical probability distribution of the true rate of change ($\text{km}/\text{year}$).
+## Overview
+This is an R script I wrote to validate historical river length trends using a Monte Carlo bootstrapping simulation. Because historical spatial datasets often have small sample sizes, a standard linear regression can sometimes be overly sensitive to outliers. 
 
----
+To see how robust the trend actually is, this script resamples the data 10,000 times to build an empirical probability distribution of the river's rate of change (km/year).
 
-## 📊 Methodological Framework & Pipeline
+## How the Script Works
+The workflow is designed to test the stability of the baseline trend:
 
-The script implements a four-stage simulation and empirical uncertainty modeling pipeline:
+* **Baseline Model:** It starts by reading the raw data from an Excel file and fitting a standard linear model.
+* **Bootstrapping (10,000 Iterations):** The script randomly resamples the dataset with replacement 10,000 times. For every single iteration, it recalculates the linear slope. (I set a random seed so the results are perfectly reproducible).
+* **Confidence Intervals:** Instead of assuming the data follows a normal bell curve, it calculates the strict empirical 95% Confidence Intervals directly from the distribution of those 10,000 slopes.
+* **Outputs & Plotting:** It exports all 10,000 simulated slopes and the summary statistics to an Excel file. It also uses `ggplot2` to generate a high-resolution histogram showing the slope distribution, the mean, and the 95% CI boundaries.
 
-### 1. Initial Trend Baseline
-* Streams multi-temporal spatial data metrics from an Excel workbook (`River length.xlsx`) using the `readxl` library.
-* Establishes a standard parametric baseline using an Ordinary Least Squares (OLS) linear model (`lm(Length ~ Year)`).
-
-### 2. Monte Carlo Bootstrapping Routine
-* **Iterative Sampling:** Executes $10,000$ independent simulations (`replicate(n_iter, ...)`) utilizing a randomized pseudo-random seed constraint (`set.seed(123)`) to guarantee replication stability.
-* **Resampling Matrix:** Generates random permutations of the empirical dataset matching the original sample size ($N$) **with replacement**.
-* **Slope Extraction:** Re-fits the linear trajectory for each generated variant, isolating the empirical slope parameter ($\beta_1$) to build a comprehensive risk distribution.
-
-### 3. Non-Parametric Quantile Calculation
-* Computes the empirical mean and standard deviation of the resampled slopes.
-* Extracts the strict **95% Confidence Intervals (CI)** via exact non-parametric percentile mapping (`quantile(slopes, probs = c(0.025, 0.975))`), avoiding standard assumptions of normal distribution.
-
-### 4. Publication-Ready Output Generation
-* **Spreadsheet Consolidation:** Outputs the raw 10,000 simulated slope iterations alongside summary statistics into a organized Excel ledger.
-* **Graphical Presentation:** Uses `ggplot2` to compile a high-resolution, academic-standard histogram (300 DPI, Times New Roman layout) mapping the frequency of the slopes, overlayed with empirical boundaries (Mean and 95% CIs).
-
----
-
-## 💻 Repository Structure & Usage
-
-### File Directory
-* `river_monte_carlo_simulation.R` — Main simulation code containing the R structural workflow.
-
-### Prerequisites & Dependencies
-To run this script locally, ensure you have R or RStudio active alongside the following packages:
+## How to Run It
+You will need R and RStudio installed, along with these packages:
 ```r
 install.packages(c("readxl", "writexl", "ggplot2", "dplyr", "broom"))
